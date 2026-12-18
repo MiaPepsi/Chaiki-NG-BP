@@ -304,6 +304,8 @@ class Settings : public QObject
 
 		float GetHapticOverride() const 			{ return settings.value("settings/haptic_override", 1.0).toFloat(); }
 		void SetHapticOverride(float override)	{ settings.setValue("settings/haptic_override", override); }
+		float GetButtplugIntensity() const			{ return settings.value("settings/buttplug_intensity", 0.7).toFloat(); }
+		void SetButtplugIntensity(float intensity)	{ settings.setValue("settings/buttplug_intensity", intensity); }
 
 		ChiakiVideoResolutionPreset GetResolutionLocalPS4() const;
 		ChiakiVideoResolutionPreset GetResolutionRemotePS4() const;

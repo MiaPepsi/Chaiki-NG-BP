@@ -713,6 +713,8 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 
 StreamSession::~StreamSession()
 {
+	if(buttplugManager)
+		buttplugManager->DisconnectFromIntiface();
 	mic_active.storeRelaxed(false);
 	StopAudioOutDrainThread();
 	if(audio_out)
@@ -828,10 +830,26 @@ void StreamSession::Start()
 		throw ChiakiException("Chiaki Session Start failed");
 	}
 	session_started = true;
+	if(!buttplugManager)
+		buttplugManager = new ButtplugManager(this);
+	buttplugManager->ConnectToIntiface();
+	// Initialize Buttplug.io integration
+	if(!buttplugManager)
+	{
+    buttplugManager = new ButtplugManager(this);
+	}
+
+// Connect to Intiface Central
+buttplugManager->ConnectToIntiface();
 }
 
 void StreamSession::Stop()
 {
+	// Disconnect from Intiface Central
+	if(buttplugManager)
+	{
+    	buttplugManager->DisconnectFromIntiface();
+	}
 	mic_active.storeRelaxed(false);
 	chiaki_session_stop(&session);
 }
@@ -2247,6 +2265,66 @@ void StreamSession::PushHapticsFrame(uint8_t *buf, size_t buf_size)
 		return;
 	}
 #endif
+	if(buttplugManager && ps5_rumble_intensity >= 0)
+	{
+		static QElapsedTimer bp_rate_timer;
+		static uint32_t bp_window_peak = 0;
+		if(!bp_rate_timer.isValid())
+			bp_rate_timer.start();
+
+		int16_t bp_amplitudel = 0, bp_amplituder = 0;
+		const size_t bp_sample_size = 2 * sizeof(int16_t);
+		size_t bp_count = buf_size / bp_sample_size;
+		for(size_t i = 0; i < bp_count; i++)
+		{
+			size_t cur = i * bp_sample_size;
+			memcpy(&bp_amplitudel, buf + cur, sizeof(int16_t));
+			memcpy(&bp_amplituder, buf + cur + sizeof(int16_t), sizeof(int16_t));
+			uint32_t peak = std::max(static_cast<uint32_t>(qFabs(bp_amplitudel)), static_cast<uint32_t>(qFabs(bp_amplituder)));
+			if(peak > bp_window_peak)
+				bp_window_peak = peak;
+		}
+
+		// Throttle updates to ~60ms (16 Hz) so Bluetooth toys don't choke on 10ms frames
+		if(bp_rate_timer.elapsed() >= 100)
+		{
+			uint32_t current_peak = bp_window_peak;
+			bp_window_peak = 0;
+			bp_rate_timer.restart();
+
+			// Gentler exponential response curve (threshold 250, full 1.0 scale at 24000)
+			static QSettings bp_live_settings("Chiaki", "Chiaki");
+			double bp_scale = static_cast<double>(bp_live_settings.value("settings/buttplug_intensity", 0.7).toFloat());
+			double bp_intensity = 0.0;
+			if(current_peak > 250 && bp_scale > 0.01)
+			{
+				double norm = std::clamp(static_cast<double>(current_peak - 250) / 23750.0, 0.0, 1.0);
+				double curved = std::clamp(qPow(norm, 1.8), 0.05, 1.0);
+				bp_intensity = std::clamp(curved * bp_scale, 0.0, 1.0);
+			}
+			if(bp_intensity > 0.0)
+				qWarning() << "[Buttplug] Haptic peak:" << current_peak << "-> intensity:" << bp_intensity;
+
+			QMetaObject::invokeMethod(buttplugManager, [this, bp_intensity]() {
+				if(!buttplugManager)
+					return;
+				buttplugManager->SetVibration(bp_intensity);
+				static QTimer *bp_stop_timer = nullptr;
+				if(!bp_stop_timer)
+				{
+					bp_stop_timer = new QTimer(buttplugManager);
+					bp_stop_timer->setSingleShot(true);
+					QObject::connect(bp_stop_timer, &QTimer::timeout, buttplugManager, [this]() {
+						if(buttplugManager)
+							buttplugManager->SetVibration(0.0);
+					});
+				}
+				if(bp_intensity > 0.0)
+					bp_stop_timer->start(200);
+			}, Qt::QueuedConnection);
+		}
+	}
+
 	if((rumble_haptics_intensity != RumbleHapticsIntensity::Off) && haptics_output == 0)
 	{
 		int16_t amplitudel = 0, amplituder = 0;
@@ -2419,6 +2497,13 @@ void StreamSession::Event(ChiakiEvent *event)
 			uint8_t left_adj = left * rumble_multiplier;
 			uint8_t right_adj = right * rumble_multiplier;
 			QMetaObject::invokeMethod(this, [this, left, right, left_adj, right_adj]() {
+				if(buttplugManager)
+				{
+					uint8_t max_rumble = std::max(left_adj, right_adj);
+					static QSettings bp_rumble_settings("Chiaki", "Chiaki");
+					double bp_rscale = static_cast<double>(bp_rumble_settings.value("settings/buttplug_intensity", 0.7).toFloat());
+					buttplugManager->SetVibration((static_cast<double>(max_rumble) / 255.0) * bp_rscale);
+				}
 				for(auto controller : controllers)
 				{
 #if CHIAKI_GUI_ENABLE_STEAMDECK_NATIVE

@@ -7,6 +7,7 @@
 #include <chiaki/opusdecoder.h>
 #include <chiaki/opusencoder.h>
 #include <chiaki/ffmpegdecoder.h>
+#include <buttplugmanager.h>
 
 #if CHIAKI_LIB_ENABLE_PI_DECODER
 #include <chiaki/pidecoder.h>
@@ -161,11 +162,14 @@ class StreamSession : public QObject
 	Q_PROPERTY(int framesLost READ GetFramesLost NOTIFY FramesLostChanged)
 
 	private:
-		SessionLog log;
-		ChiakiSession session;
-		ChiakiOpusDecoder opus_decoder;
-		ChiakiOpusEncoder opus_encoder;
-		bool connected;
+    		// Buttplug.io integration
+    		ButtplugManager *buttplugManager = nullptr;
+
+    		SessionLog log;
+    		ChiakiSession session;
+    		ChiakiOpusDecoder opus_decoder;
+    		ChiakiOpusEncoder opus_encoder;
+   		bool connected;
 		bool muted;
 		bool mic_connected;
 		bool port_guessing_enabled;

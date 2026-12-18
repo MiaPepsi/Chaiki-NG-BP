@@ -131,6 +131,18 @@ void QmlSettings::setHapticOverride(float override)
 {
     settings->SetHapticOverride(override);
     emit hapticOverrideChanged();
+    emit buttplugIntensityChanged();
+}
+
+float QmlSettings::buttplugIntensity() const
+{
+    return settings->GetButtplugIntensity();
+}
+
+void QmlSettings::setButtplugIntensity(float intensity)
+{
+    settings->SetButtplugIntensity(intensity);
+    emit buttplugIntensityChanged();
 }
 
 int QmlSettings::audioVideoDisabled() const

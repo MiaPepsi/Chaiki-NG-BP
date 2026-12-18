@@ -2836,6 +2836,30 @@ DialogView {
                                 text: qsTr("(console setting)")
                             }
                         }
+                        RowLayout {
+                            spacing: 10
+                            Layout.alignment: Qt.AlignHCenter
+                            Label {
+                                Layout.alignment: Qt.AlignRight
+                                text: qsTr("Buttplug Intensity:")
+                            }
+
+                            C.Slider {
+                                id: buttplugIntensity
+                                Layout.preferredWidth: 250
+                                from: 0
+                                to: 1
+                                stepSize: 0.05
+                                value: Chiaki.settings.buttplugIntensity
+                                onMoved: Chiaki.settings.buttplugIntensity = value;
+                            }
+
+                            Label {
+                                Layout.alignment: Qt.AlignLeft
+                                Layout.preferredWidth: 100
+                                text: Math.round(buttplugIntensity.value * 100) + "%"
+                            }
+                        }
                     }
                 }
             }

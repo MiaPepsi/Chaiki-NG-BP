@@ -1,4 +1,3 @@
-
 // Use the native entry point instead of SDL's WinMain wrapper.
 #ifdef CHIAKI_GUI_ENABLE_SDL_GAMECONTROLLER
 #ifndef SDL_MAIN_HANDLED
