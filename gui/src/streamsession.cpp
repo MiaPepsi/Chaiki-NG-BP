@@ -708,6 +708,17 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 		}
 	});
 
+		// Create a vibration timeout timer owned by this session
+		bpStopTimer = new QTimer(this);
+		bpStopTimer->setSingleShot(true);
+
+		connect(bpStopTimer, &QTimer::timeout,
+       		 this, [this]() {
+    		if(buttplugManager)
+      		 buttplugManager->SetVibration(0.0);
+});
+
+
 	StartAudioOutDrainThread();
 }
 
@@ -2307,18 +2318,17 @@ void StreamSession::PushHapticsFrame(uint8_t *buf, size_t buf_size)
 				if(!buttplugManager)
 					return;
 				buttplugManager->SetVibration(bp_intensity);
-				static QTimer *bp_stop_timer = nullptr;
-				if(!bp_stop_timer)
-				{
-					bp_stop_timer = new QTimer(buttplugManager);
-					bp_stop_timer->setSingleShot(true);
-					QObject::connect(bp_stop_timer, &QTimer::timeout, buttplugManager, [this]() {
-						if(buttplugManager)
-							buttplugManager->SetVibration(0.0);
-					});
-				}
 				if(bp_intensity > 0.0)
-					bp_stop_timer->start(200);
+				{
+    					bpStopTimer->start(200);
+					}
+			else
+				{
+    				bpStopTimer->stop();
+					}
+			
+			if(bp_intensity > 0.0)
+					bpStopTimer->start(200);
 			}, Qt::QueuedConnection);
 		}
 	}

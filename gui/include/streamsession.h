@@ -164,6 +164,9 @@ class StreamSession : public QObject
 	private:
     		// Buttplug.io integration
     		ButtplugManager *buttplugManager = nullptr;
+		
+		// Buttplug vibration safety timer
+		QTimer *bpStopTimer = nullptr;
 
     		SessionLog log;
     		ChiakiSession session;
