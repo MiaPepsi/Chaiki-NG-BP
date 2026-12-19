@@ -830,13 +830,11 @@ void StreamSession::Start()
 		throw ChiakiException("Chiaki Session Start failed");
 	}
 	session_started = true;
-	if(!buttplugManager)
-		buttplugManager = new ButtplugManager(this);
-	buttplugManager->ConnectToIntiface();
-	// Initialize Buttplug.io integration
-	if(!buttplugManager)
+
+	// Initialize Buttplug.io once per streaming session
+		if(!buttplugManager)
 	{
-    buttplugManager = new ButtplugManager(this);
+   		buttplugManager = new ButtplugManager(this);
 	}
 
 // Connect to Intiface Central
