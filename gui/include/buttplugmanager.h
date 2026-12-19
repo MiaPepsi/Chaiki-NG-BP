@@ -19,11 +19,19 @@ public:
     void SetVibration(double intensity);
 
 signals:
+    // Intiface connection status
     void IntifaceConnected();
     void IntifaceDisconnected();
+    void IntifaceConnectionError(const QString &message);
+
+    // Device connection status
+    void DeviceConnected(const QString &deviceName);
+    void DeviceDisconnected(const QString &deviceName);
+
 
 private:
     QWebSocket socket;
+    QString targetDeviceName;
     int targetDeviceIndex = -1;
     int msgId = 1;
     double lastIntensity = -1.0;

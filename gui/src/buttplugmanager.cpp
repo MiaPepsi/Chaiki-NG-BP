@@ -31,16 +31,31 @@ ButtplugManager::ButtplugManager(QObject *parent)
     });
 
     connect(&socket, &QWebSocket::disconnected, this, [this]() {
-        qWarning() << "[Buttplug] Disconnected from Intiface Central";
-        targetDeviceIndex = -1;
-        lastIntensity = -1.0;
-        emit IntifaceDisconnected();
-    });
 
-    connect(&socket, &QWebSocket::errorOccurred, this, [this](QAbstractSocket::SocketError error) {
-        Q_UNUSED(error);
-        qWarning() << "[Buttplug] Connection error:" << socket.errorString();
-    });
+    qWarning() << "[Buttplug] Disconnected from Intiface Central";
+
+    if(targetDeviceIndex >= 0)
+    {
+        emit DeviceDisconnected(targetDeviceName);
+    }
+
+    targetDeviceIndex = -1;
+    targetDeviceName.clear();
+    lastIntensity = -1.0;
+
+    emit IntifaceDisconnected();
+});
+
+    connect(&socket, &QWebSocket::errorOccurred, this,
+        [this](QAbstractSocket::SocketError error) {
+    Q_UNUSED(error);
+
+    QString message = socket.errorString();
+
+    qWarning() << "[Buttplug] Connection error:" << message;
+
+    emit IntifaceConnectionError(message);
+});
 
     connect(&socket, &QWebSocket::textMessageReceived, this, [this](const QString &message) {
         qWarning() << "[Buttplug] Intiface ->" << message;
@@ -52,6 +67,30 @@ ButtplugManager::ButtplugManager(QObject *parent)
         for(const QJsonValue &val : doc.array())
         {
             QJsonObject obj = val.toObject();
+
+
+// Handle device removal notifications
+		if(obj.contains("DeviceRemoved"))
+			{
+    			QJsonObject removed = obj["DeviceRemoved"].toObject();
+
+   	 		int removedIndex = removed["DeviceIndex"].toInt(-1);
+
+    			if(removedIndex == targetDeviceIndex)
+   			 {
+       			 qWarning() << "[Buttplug] Target device disconnected:"
+                  		 << targetDeviceName;
+
+       				 emit DeviceDisconnected(targetDeviceName);
+
+       				 targetDeviceIndex = -1;
+       				 targetDeviceName.clear();
+      				  lastIntensity = -1.0;
+   			 }
+
+    			continue;
+		}
+
 
             if(obj.contains("ServerInfo"))
             {
@@ -82,6 +121,12 @@ ButtplugManager::ButtplugManager(QObject *parent)
                 if(foundIndex >= 0 && targetDeviceIndex != foundIndex)
                 {
                     targetDeviceIndex = foundIndex;
+
+			targetDeviceName = devName;
+
+			emit DeviceConnected(targetDeviceName);
+
+
                     qWarning() << "[Buttplug] Locked onto target device:" << devName << "Index:" << targetDeviceIndex;
 
                     // 1-second confirmation buzz
