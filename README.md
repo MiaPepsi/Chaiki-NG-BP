@@ -1,28 +1,7 @@
 A new take on Playstation 5 Game Streaming that adds support daulsense haptic feedback mirroring to unconventional devcies ;)
 This project is a Fork of [chiaki-ng](https://chiaki-ng.github.io/chiaki-ng/) is is not affiliated with any official Chiaki-NG development. 
 
-information regarding Chiaki NG below. VVVV
-
-
-
-![chiaki-ng Logo](gui/res/chiaking-logo.svg)
-
-# [chiaki-ng](https://chiaki-ng.github.io/chiaki-ng/)
-
-An open source PlayStation remote play project serving as the next-generation of Chiaki with improvements and ongoing support now that the original Chiaki project is in maintenance mode only. [Click here to see the accompanying site for documentation, updates and more](https://chiaki-ng.github.io/chiaki-ng/).
-
-## Discord
-[chiaki-ng community Discord](https://discord.gg/tAMbRuwXDH)
-
-## Official downloads
-Only download chiaki-ng from these sources:
-
-- [GitHub Releases](https://github.com/chiaki-ng/chiaki-ng/releases)
-- [Flathub](https://flathub.org/apps/io.github.streetpea.Chiaki4deck)
-- winget: `winget install --id=StreetPea.chiaki-ng -e`
-- Homebrew: `brew install --cask streetpea/streetpea/chiaki-ng`
-
-Other websites offering chiaki-ng downloads, such as chiaki-ng.com, are not run by this project, and we can't vouch for the files they serve.
+Please see [chiaki-ng](https://chiaki-ng.github.io/chiaki-ng/) for more information regarding it's official release
 
 ## Disclaimer
 This project is not endorsed or certified by Sony Interactive Entertainment LLC.
