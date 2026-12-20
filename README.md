@@ -1,3 +1,8 @@
+A new take on Playstation 5 Game Streaming that adds support daulsense haptic feedback mirroring to unconventional devcies ;)
+This project is a Fork of [chiaki-ng](https://chiaki-ng.github.io/chiaki-ng/) is is not affiliated with any official Chiaki-NG development. 
+
+
+
 
 ![chiaki-ng Logo](gui/res/chiaking-logo.svg)
 
